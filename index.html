@@ -2514,7 +2514,7 @@ function ensureCashflowFrame(page){
   const send=()=>{
     try{
       frame.contentWindow?.postMessage({type:'frameby-cash-nav',page:CASH_ACTIVE_PAGE},'*');
-      const year=document.getElementById('cashGlobalYear')?.value||'2026';
+      const year=document.getElementById('cashGlobalYear')?.value;
       frame.contentWindow?.postMessage({type:'frameby-cash-year',year},'*');
     }catch(e){}
   };
@@ -8088,6 +8088,8 @@ function initIntegratedNav(){
   const cashYear=document.getElementById('cashGlobalYear');
   if(cashYear && !cashYear.dataset.bound){
     cashYear.dataset.bound='1';
+    const currentYear=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',year:'numeric'}).format(new Date());
+    if([...cashYear.options].some(option=>option.value===currentYear)) cashYear.value=currentYear;
     cashYear.addEventListener('change',()=>{
       const frame=document.getElementById('cashflowFrame');
       if(CASHFLOW_FRAME_LOADED) frame?.contentWindow?.postMessage({type:'frameby-cash-year',year:cashYear.value},'*');
@@ -10895,7 +10897,7 @@ window.addEventListener('message',e=>{
               <option value="all">전체</option>
               <option value="1">1월</option><option value="2">2월</option><option value="3">3월</option>
               <option value="4">4월</option><option value="5">5월</option><option value="6">6월</option>
-              <option value="7">7월</option><option value="8" selected>8월</option><option value="9">9월</option>
+              <option value="7">7월</option><option value="8">8월</option><option value="9">9월</option>
               <option value="10">10월</option><option value="11">11월</option><option value="12">12월</option>
             </select>
           </div>
@@ -10916,14 +10918,17 @@ const sampleDays = {
   22:[7500000,5900000],23:[5900000,4200000],24:[6800000,3100000],25:[8400000,11500000],26:[5300000,2600000],
   29:[6400000,3900000],30:[7100000,4800000]
 };
-const __calendarTodayParts=Object.fromEntries(
-  new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',year:'numeric',month:'numeric',day:'numeric'})
-    .formatToParts(new Date())
-    .filter(p=>p.type==='year'||p.type==='month'||p.type==='day')
-    .map(p=>[p.type,Number(p.value)])
-);
-let selectedYear = __calendarTodayParts.year || 2026;
-let calendarMonth = __calendarTodayParts.month || 1;
+const cashflowDateFormatter=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',year:'numeric',month:'numeric'});
+function cashflowTodayParts(){
+  return Object.fromEntries(
+    cashflowDateFormatter.formatToParts(new Date())
+      .filter(p=>p.type==='year'||p.type==='month')
+      .map(p=>[p.type,Number(p.value)])
+  );
+}
+const calendarToday=cashflowTodayParts();
+let selectedYear=calendarToday.year;
+let calendarMonth=calendarToday.month;
 const __calendarYearSelect=document.getElementById('globalYear');
 if(__calendarYearSelect && [...__calendarYearSelect.options].some(o=>Number(o.value)===selectedYear)){
   __calendarYearSelect.value=String(selectedYear);
@@ -11322,6 +11327,7 @@ document.querySelectorAll('.navbtn').forEach(btn=>{
     btn.classList.add('active');
     ['calendarPage','monthlyPage','reportPage'].forEach(id=>document.getElementById(id).classList.add('hidden'));
     document.getElementById(btn.dataset.page).classList.remove('hidden');
+    if(btn.dataset.page==='reportPage') renderReportView();
   });
 });
 
@@ -11723,14 +11729,10 @@ document.getElementById('monthSelect')?.addEventListener('change',e=>{
 
 
 function latestClosedMonth(){
-  const liveToday=window.__CF_LIVE__?.today;
-  const now=liveToday ? new Date(`${liveToday}T00:00:00`) : new Date();
-  const y=now.getFullYear();
-  const m=now.getMonth()+1;
-
-  if(selectedYear<y) return 12;
-  if(selectedYear>y) return 0;
-  return Math.max(0,m-1);
+  const {year,month}=cashflowTodayParts();
+  if(selectedYear<year) return 12;
+  if(selectedYear>year) return 0;
+  return month-1;
 }
 
 const baseReportData = {
@@ -12020,12 +12022,22 @@ function buildCumulativeReport(label,d){
     </div>`;
 }
 
+let reportSelectionYear;
+let reportMonthManuallySelected=false;
+
 function renderReportView(){
-  const selected=document.getElementById('reportMonthSelect').value;
+  const select=document.getElementById('reportMonthSelect');
+  const closed=latestClosedMonth();
+  if(reportSelectionYear!==selectedYear){
+    reportSelectionYear=selectedYear;
+    reportMonthManuallySelected=false;
+  }
+  if(!reportMonthManuallySelected) select.value=closed ? String(closed) : 'all';
+
+  const selected=select.value;
   const container=document.getElementById('reportContainer');
 
   if(selected==='all'){
-    const closed=latestClosedMonth();
     if(closed<1){
       container.innerHTML='<div class="card" style="padding:24px">마감된 월 데이터가 없습니다.</div>';
       return;
@@ -12048,7 +12060,10 @@ function renderReportView(){
 }
 
 renderReportView();
-document.getElementById('reportMonthSelect').addEventListener('change',renderReportView);
+document.getElementById('reportMonthSelect').addEventListener('change',()=>{
+  reportMonthManuallySelected=true;
+  renderReportView();
+});
 
 
 
@@ -12363,6 +12378,8 @@ function syncYearUI(){
 
 document.getElementById('globalYear').addEventListener('change',e=>{
   selectedYear=Number(e.target.value);
+  const today=cashflowTodayParts();
+  calendarMonth=selectedYear===today.year ? today.month : 1;
   syncYearUI();
 
   // UX mock only. Actual data connection will resolve:
