@@ -2199,6 +2199,27 @@ body[data-research-section="ip"] #researchSecondaryMenu #researchMonthRow{displa
 #paymentBody .pay-card.pay-drop-before{box-shadow:0 -4px 0 #2757d7,0 7px 24px rgba(22,36,67,.07)}
 #paymentBody .pay-card.pay-drop-after{box-shadow:0 4px 0 #2757d7,0 7px 24px rgba(22,36,67,.07)}
 #paymentBody[aria-busy="true"] .pay-drag-handle{cursor:wait;opacity:.55}
+/* 결제일별 카드 상세: 공통 열 너비 및 개별 접기/펼치기 */
+#paymentBody .pay-head{gap:10px}
+#paymentBody .pay-card.pay-collapsed .pay-head{border-bottom:1px solid var(--line);border-radius:10px}
+#paymentBody .pay-toggle{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+#paymentBody .pay-toggle-title{font-size:15px;font-weight:700;overflow-wrap:anywhere}
+#paymentBody .pay-toggle-right{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+#paymentBody .pay-toggle-arrow{width:14px;flex:0 0 14px;color:var(--muted);font-size:12px;text-align:center}
+#paymentBody .pay-toggle-arrow::before{content:'▾'}
+#paymentBody .pay-toggle[aria-expanded="true"] .pay-toggle-arrow::before{content:'▴'}
+#paymentBody .pay-toggle:focus-visible{outline:2px solid var(--primary);outline-offset:3px;border-radius:4px}
+#paymentBody .pay-detail[hidden]{display:none!important}
+#paymentBody .pay-detail .table{table-layout:fixed;width:100%;min-width:760px}
+#paymentBody .pay-detail .table col:nth-child(1){width:17%}
+#paymentBody .pay-detail .table col:nth-child(2){width:20%}
+#paymentBody .pay-detail .table col:nth-child(3){width:30%}
+#paymentBody .pay-detail .table col:nth-child(4){width:15%}
+#paymentBody .pay-detail .table col:nth-child(5){width:18%}
+#paymentBody .pay-detail .table th:nth-child(4) .th-wrap{padding-left:34px}
+#paymentBody .pay-detail .table th:nth-child(4) .th-sort{justify-content:center}
+#paymentBody .pay-detail .table td:not([colspan]):nth-child(4){text-align:center}
+#paymentBody .pay-detail .table td:not([colspan]):nth-child(2),#paymentBody .pay-detail .table td:not([colspan]):nth-child(3){overflow-wrap:anywhere}
 </style>
 <style id="live-extra-style">
 .save-toast{position:fixed;right:22px;bottom:22px;z-index:5000;min-width:220px;max-width:420px;padding:12px 15px;border-radius:10px;background:#111a2d;color:white;box-shadow:0 12px 36px rgba(17,26,45,.2);font-size:12px;font-weight:750;opacity:0;transform:translateY(8px);pointer-events:none;transition:.18s}.save-toast.show{opacity:1;transform:none}.save-toast.error{background:#a52a38}.save-toast.ok{background:#106e55}.loading-mask{position:fixed;inset:0;z-index:4500;background:rgba(244,246,249,.72);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;font-weight:850;color:#344054}.loading-mask.hidden{display:none}.saving-cell{box-shadow:inset 3px 0 0 #2757d7}.unsaved-note{font-size:10px;color:#c97916;font-weight:800}.vehicle-name-input{min-width:150px}.empty-row td{padding:24px!important;text-align:center;color:#8a94a3!important}
@@ -2349,6 +2370,10 @@ function renderYearCardTable(){
 }
 function renderPayment(){
   const m=$('payMonth').value;
+  const paymentBody=$('paymentBody');
+  const expandedCards=paymentBody.dataset.paymentPeriod===m
+    ? new Set(Array.from(paymentBody.querySelectorAll('.pay-card:not(.pay-collapsed)'),el=>el.dataset.cardName))
+    : new Set();
   let s='',e='',base=[],title='',periodText='';
   if(m){
     [s,e]=paymentRange(m);
@@ -2362,8 +2387,18 @@ function renderPayment(){
   }
   const total=base.reduce((a,r)=>a+r.total,0),exec=base.filter(r=>card(r.cardId)?.group==='임원').reduce((a,r)=>a+r.total,0),staff=total-exec;
   let html=`<div class="pay-total"><div>${escapeHtml(title)}</div><div class="big">${fmt(total)}</div><div style="opacity:.8;margin-bottom:10px">${escapeHtml(periodText)}</div><div class="split"><div>임원<strong>${fmt(exec)}</strong></div><div>임직원<strong>${fmt(staff)}</strong></div></div></div>`;
-  cards.forEach(c=>{const tableId=`payment_${c.id}`,original=base.filter(r=>r.cardId===c.id),sum=original.reduce((a,r)=>a+r.total,0),cr=applyTableState(original,tableId);html+=`<div class="pay-card" data-card-name="${escapeHtml(c.name)}"><div class="pay-head"><div class="pay-head-left"><span class="pay-drag-handle" draggable="true" title="마우스로 드래그하여 카드 순서 변경" aria-label="${escapeHtml(cardDisplay(c))} 순서 이동">⠿</span><h3>${escapeHtml(cardDisplay(c))}</h3></div><strong>${fmt(sum)}</strong></div><div class="table-wrap"><table class="table"><thead><tr>${th(tableId,'date','사용일')}${th(tableId,'account','계정과목')}${th(tableId,'merchant','사용처')}${th(tableId,'type','유형')}${th(tableId,'total','금액',true)}</tr></thead><tbody>${cr.map(r=>`<tr><td>${escapeHtml(r.date)}</td><td>${escapeHtml(r.account)}</td><td>${escapeHtml(r.merchant)}</td><td><span class="pill ${r.type==='불공제'?'bad':''}">${escapeHtml(r.type)}</span></td><td class="num">${fmt(r.total)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">조건에 맞는 내역 없음</td></tr>'}</tbody></table></div></div>`});
-  $('paymentBody').innerHTML=html;
+  cards.forEach((c,index)=>{const tableId=`payment_${c.id}`,original=base.filter(r=>r.cardId===c.id),sum=original.reduce((a,r)=>a+r.total,0),cr=applyTableState(original,tableId),expanded=expandedCards.has(String(c.name)),detailId=`payment-card-detail-${index}`;html+=`<div class="pay-card${expanded?'':' pay-collapsed'}" data-card-name="${escapeHtml(c.name)}"><div class="pay-head"><span class="pay-drag-handle" draggable="true" title="마우스로 드래그하여 카드 순서 변경" aria-label="${escapeHtml(cardDisplay(c))} 순서 이동">⠿</span><button type="button" class="pay-toggle" aria-expanded="${expanded}" aria-controls="${detailId}" onclick="togglePaymentCard(this)"><span class="pay-toggle-title">${escapeHtml(cardDisplay(c))}</span><span class="pay-toggle-right"><strong>${fmt(sum)}</strong><span class="pay-toggle-arrow" aria-hidden="true"></span></span></button></div><div class="table-wrap pay-detail" id="${detailId}"${expanded?'':' hidden'}><table class="table"><colgroup><col><col><col><col><col></colgroup><thead><tr>${th(tableId,'date','사용일')}${th(tableId,'account','계정과목')}${th(tableId,'merchant','사용처')}${th(tableId,'type','유형')}${th(tableId,'total','금액',true)}</tr></thead><tbody>${cr.map(r=>`<tr><td>${escapeHtml(r.date)}</td><td>${escapeHtml(r.account)}</td><td>${escapeHtml(r.merchant)}</td><td><span class="pill ${r.type==='불공제'?'bad':''}">${escapeHtml(r.type)}</span></td><td class="num">${fmt(r.total)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">조건에 맞는 내역 없음</td></tr>'}</tbody></table></div></div>`});
+  paymentBody.innerHTML=html;
+  paymentBody.dataset.paymentPeriod=m;
+}
+function togglePaymentCard(button){
+  const cardEl=button.closest('.pay-card');
+  const detail=cardEl?.querySelector('.pay-detail');
+  if(!detail)return;
+  const expanded=button.getAttribute('aria-expanded')!=='true';
+  button.setAttribute('aria-expanded',String(expanded));
+  detail.hidden=!expanded;
+  cardEl.classList.toggle('pay-collapsed',!expanded);
 }
 /* 법인카드 결제일별 내역: 카드 묶음 단위 드래그 앤 드롭 */
 let paymentDraggedCard=null;
