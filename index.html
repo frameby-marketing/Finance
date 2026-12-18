@@ -10641,23 +10641,6 @@ window.addEventListener('message',e=>{
 
 
 <style>
-/* 월자금보고서: 모니터/브라우저 가용 너비 전체 사용, 12개월+연간 합계 고정 표시 */
-#reportPage{width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding-left:clamp(8px,1vw,18px)!important;padding-right:clamp(8px,1vw,18px)!important}
-#reportPage .toolbar,#reportPage #reportContainer{width:100%!important;max-width:none!important}
-#reportPage .cfYearScroll{width:100%!important;max-width:100%!important;overflow-x:auto}
-#reportPage .cfAnnual.cfAnnualResponsive{width:100%!important;min-width:0!important;table-layout:fixed!important;zoom:1!important;font-size:clamp(10px,.72vw,14px)!important}
-#reportPage .cfAnnualResponsive thead th:first-child,#reportPage .cfAnnualResponsive tbody th{width:clamp(135px,12%,220px)!important;min-width:0!important}
-#reportPage .cfAnnualResponsive thead th:not(:first-child),#reportPage .cfAnnualResponsive tbody td{width:auto!important;min-width:0!important}
-#reportPage .cfAnnualResponsive :is(th,td){min-width:0!important;padding:9px 3px!important;font-size:inherit!important;overflow:hidden;text-overflow:clip}
-#reportPage .cfAnnualResponsive thead th{font-size:clamp(11px,.8vw,15px)!important}
-#reportPage .cfAnnualResponsive .cfMonthCell{text-align:right!important;vertical-align:middle}
-#reportPage .cfAnnualResponsive .cfCellAmount{display:block;font-size:clamp(9px,.69vw,13px);font-weight:700;white-space:nowrap;letter-spacing:-.35px}
-#reportPage .cfAnnualResponsive .cfCellRate{display:flex;justify-content:flex-end;gap:3px;font-size:clamp(9px,.62vw,11px);color:#63748a;white-space:nowrap;margin-top:3px}
-#reportPage .cfAnnualResponsive .cfCellRate em{font-style:normal;color:#2b5381}
-#reportPage .cfAnnualResponsive tbody th button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#reportPage .cfAnnualResponsive .ending .cfCellRate{color:#e4eefb}
-@media(max-width:1250px){#reportPage .cfAnnual.cfAnnualResponsive{min-width:1250px!important}#reportPage .cfAnnualResponsive .cfCellAmount{font-size:10px}}
-
 #reportContainer{min-width:0;max-width:100%}
 #cfReportSize{background:white;border:1px solid #d7e0eb;border-radius:8px;white-space:nowrap;color:#284266;font-weight:700;padding:8px 12px;cursor:pointer}
 #reportPage .cfYearScroll{max-height:calc(100dvh - 135px);overflow:auto;isolation:isolate;background:white;border:1px solid #dae4f1;border-radius:11px;overscroll-behavior:contain}
@@ -10683,6 +10666,29 @@ window.addEventListener('message',e=>{
 #reportPage .cfAnnual .annualItem .bundle{background:#f4f8fe;color:#2b5381;font-weight:bold}
 #reportPage .cfAnnual .deficit{color:#c3273d}
 #reportPage .cfAnnualNote{color:#596d86;font-size:12px;line-height:1.7;margin:10px 4px}
+
+/* 2026-12-18: 현황·보고서 가독성 및 반응형 안정화 (데이터/계산 로직 변경 없음) */
+#monthlyPage,#reportPage{width:100%;max-width:none!important;min-width:0;box-sizing:border-box}
+#monthlyPage .toolbar,#reportPage .toolbar,#monthlyPage .filterbar,#reportPage #reportContainer{width:100%;max-width:none;box-sizing:border-box}
+#monthlyPage .tablecard,#monthlyPage .table-scroll,#reportPage .cfYearScroll{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+#monthlyPage .table-scroll{overflow-x:auto!important;overflow-y:auto;overscroll-behavior-x:contain}
+#monthlyPage .cash-table{width:max(100%,1800px)!important;min-width:1800px!important;font-size:13px!important;table-layout:auto}
+#monthlyPage .cash-table :is(th,td){font-size:13px;line-height:1.4;padding:10px 9px;font-variant-numeric:tabular-nums}
+#monthlyPage .cash-table thead th{font-size:12px}
+#reportPage .cfYearScroll{overflow-x:auto!important;overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior:contain}
+#reportPage .cfAnnual{zoom:1!important;width:max-content!important;min-width:100%;table-layout:fixed!important;font-size:13px!important}
+#reportPage .cfAnnual :is(th,td){font-size:13px!important;padding:9px 8px!important;line-height:1.45;min-width:78px}
+#reportPage .cfAnnual .amt{min-width:126px!important}
+#reportPage .cfAnnual tbody th,#reportPage .cfAnnual thead tr:first-child th:first-child{min-width:205px!important}
+#reportPage .cfAnnual thead th{font-size:14px!important}
+#reportPage .cfAnnual thead tr+tr th{font-size:12px!important}
+#reportPage .cfAnnual .roll{min-width:100px!important}
+#reportPage .cfAnnual .amt.roll{min-width:144px!important}
+#reportPage #reportContainer[data-full="1"] .cfAnnual :is(th,td){padding:12px 12px!important;font-size:14px!important}
+#reportPage #reportContainer[data-full="1"] .cfAnnual .amt{min-width:150px!important}
+@media(min-width:1200px){#monthlyPage,#reportPage{padding-left:20px!important;padding-right:20px!important}}
+@media(max-width:1199px){#monthlyPage .cash-table{width:max-content!important;min-width:1800px!important}}
+
 </style>
 
 </head>
@@ -12177,17 +12183,23 @@ function renderReportView(){
  const add=(s,n)=>s+n;
  const cell=(n,cls='',attrs='')=>'<td class="'+cls+'" '+attrs+'>'+n+'</td>';
  const money=n=>n==null?'–':fmt(n);
- // 한 달을 하나의 열로 구성해 12개월과 연간 누계를 화면 전체에 표시합니다.
- const reportCell=(amount,rate='',bundle='')=>'<td class="cfMonthCell"><span class="cfCellAmount">'+amount+'</span>'+(rate||bundle?'<span class="cfCellRate">'+(rate||'')+(bundle?'<em>'+bundle+'</em>':'')+'</span>':'')+'</td>';
- let html='<table class="cfAnnual cfAnnualResponsive"><thead><tr><th>항목</th>';
- for(let m=1;m<=12;m++)html+='<th class="'+(m>closed?'pending':'')+'">'+m+'월</th>';
- html+='<th class="roll">연간 누계<br><small>'+(closed?'1–'+closed+'월':'마감 전')+'</small></th></tr></thead><tbody>';
+ let html='<table class="cfAnnual"><thead><tr><th rowspan="2">항목</th>';
+ let sub='<tr>';
+ for(let m=1;m<=12;m++){
+  html+='<th colspan="3" class="'+(m>closed?'pending':'')+'">'+m+'월</th>';
+  sub+='<th>금액</th><th>수입 대비</th><th>비율 합계</th>';
+ }
+ html+='<th class="roll" colspan="2">연간 누계 · '+(closed?'1–'+closed+'월':'마감 전')+'</th></tr>'+sub+'<th class="roll">합계 금액</th><th class="roll">평균 비율</th></tr></thead><tbody>';
  function line(title,v,rate,cls='',group=false,edge=''){
   let str='<tr class="'+cls+'"><th scope="row">'+title+'</th>';
-  v.forEach((n,i)=>str+=reportCell(money(n),group?'':rate?pct(rate[i]):'',group&&rate?pct(rate[i]):''));
+  v.forEach((n,i)=>{
+   str+=cell(money(n),'amt'+(n<0?' deficit':''));
+   const p=rate?pct(rate[i]):'';
+   str+=cell(group?'':p,rate?.[i]<0?'deficit':'')+cell(group?p:'','bundle');
+  });
   const total=!closed?null:edge==='first'?v[0]:edge==='last'?v[closed-1]:v.slice(0,closed).reduce(add,0);
   const avg=rate?cfReportMean(rate,closed):null;
-  html+=str+'<td class="roll cfMonthCell"><span class="cfCellAmount">'+money(total)+'</span>'+(rate?'<span class="cfCellRate">'+pct(avg)+'</span>':'')+'</td></tr>';
+  html+=str+cell(money(total),'roll amt'+(total<0?' deficit':''))+cell(rate?pct(avg):'','roll'+(avg<0?' deficit':''))+'</tr>';
  }
  line('기초잔액',d.opening,null,'',false,'first');
  line('총수입(A)',d.income);
@@ -12203,23 +12215,28 @@ function renderReportView(){
   for(let i=0;i<g.items.length;){
    let end=i+1;
    while(end<g.items.length&&g.items[end].bundle===g.items[i].bundle)end++;
-   const part=g.items.slice(i,end);
-   const rr=ratios(d.net.map((_,j)=>part.reduce((sum,r)=>sum+r.v[j],0)));
+   const span='rowspan="'+(end-i)+'"',part=g.items.slice(i,end);
+   const rr=ratios(d.net.map((_,j)=>part.reduce((s,r)=>s+r.v[j],0)));
    part.forEach((r,k)=>{
     html+='<tr class="annualItem"><th scope="row">'+esc(r.name)+'</th>';
-    r.v.forEach((n,j)=>html+=reportCell(n?fmt(n):'–',g.expense?pct(cfReportRatio(n,d.net[j])):'',g.expense&&k===0&&part.length>1?pct(rr[j]):''));
-    html+='<td class="roll cfMonthCell"><span class="cfCellAmount">'+(closed?fmt(r.v.slice(0,closed).reduce(add,0)):'–')+'</span>'+(g.expense&&k===0&&part.length>1?'<span class="cfCellRate">'+pct(cfReportMean(rr,closed))+'</span>':'')+'</td></tr>';
+    r.v.forEach((n,j)=>{
+     html+=cell(n?fmt(n):'–','amt')+cell(g.expense?pct(cfReportRatio(n,d.net[j])):'');
+     if(!k)html+=cell(g.expense?pct(rr[j]):'','bundle',span);
+    });
+    html+=cell(closed?fmt(r.v.slice(0,closed).reduce(add,0)):'–','roll amt');
+    if(!k)html+=cell(g.expense?pct(cfReportMean(rr,closed)):'','roll',span);
+    html+='</tr>';
    });
    i=end;
   }
  });
  host.innerHTML='<div class="cfYearScroll">'+html+'</tbody></table></div><p class="cfAnnualNote">비율 기준은 차입금 제외 수입액입니다. 자금과부족 금액은 총수입에서 총지출을 차감하고, 비율은 차입금 제외 수입액에서 총지출을 차감해 계산합니다.<br>누계와 월평균은 지난달까지 집계합니다. 잔액은 1월 기초와 마지막 마감월 기말 기준이며, 기준 수입액이 0인 달은 평균에서 제외합니다.</p>';
  const box=host.firstElementChild,table=box.firstElementChild;
- // 확대/축소 대신 가용 웹사이트 너비를 표의 13개 열에 배분합니다.
- table.style.zoom='1';
+ const fit=()=>{table.style.removeProperty('zoom');box.style.overflowX='auto';};
+ host._observer?.disconnect();
  const size=document.getElementById('cfReportSize');
- if(size)size.hidden=true;
- box.scrollLeft=x;box.scrollTop=y;
+ size.onclick=()=>{host.dataset.full=host.dataset.full==='1'?'0':'1';size.textContent=host.dataset.full==='1'?'기본 보기':'크게 보기';fit()};
+ fit();box.scrollLeft=x;box.scrollTop=y;
  host.querySelectorAll('button[data-index]').forEach(btn=>btn.onclick=()=>{
   const name=d.groups[+btn.dataset.index].name;
   if(open.has(name))open.delete(name);else open.add(name);
