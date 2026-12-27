@@ -12727,7 +12727,7 @@ inp.value=inp.value.replace(/,/g,'');if(inp.dataset.cfDisplay!=null)inp.dataset.
     inp.addEventListener('input',()=>{
 delete inp.dataset.cfSource;delete inp.dataset.cfDisplay;
 let v=inp.value.replace(/[^0-9.-]/g,'');
-v=(v.startsWith('-')?'-':'')+v.replace(/-/g,'').replace(/(..*)./,'$1');
+v=(v.startsWith('-')?'-':'')+v.replace(/-/g,'');
       inp.value=v;
     });
 
