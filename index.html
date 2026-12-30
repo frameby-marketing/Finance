@@ -4792,7 +4792,7 @@ async function githubUserInfo(){return githubFetchJson('https://www.googleapis.c
 function ghQ(s){return `'${String(s).replace(/'/g,"''")}'`}
 function ghCol(n){let s='';while(n>0){n--;s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26)}return s}
 function ghText(v){return String(v==null?'':v).trim()}
-function ghNum(v){if(typeof v==='number')return Number.isFinite(v)?v:0;const s=ghText(v).replace(/,/g,'').replace(/\s/g,'').replace(/km/gi,'');if(!s||s==='-')return 0;const x=Number(s);return Number.isFinite(x)?x:0}
+function ghNum(v){if(typeof v==='number')return Number.isFinite(v)?v:0;const s=ghText(v).replace(/,/g,'').replace(/\s/g,'').replace(/km/gi,'').replace(/^\((.+)\)$/,'-$1');if(!s||s==='-')return 0;const x=Number(s);return Number.isFinite(x)?x:0}
 function ghDate(v){const s=ghText(v);const m=s.match(/(20\d{2})\D+(\d{1,2})\D+(\d{1,2})/);return m?`${m[1]}-${String(m[2]).padStart(2,'0')}-${String(m[3]).padStart(2,'0')}`:''}
 function ghNow(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(new Date()).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}`}
 function ghZeroCosts(){return{경상비:0,유류비:0,접대비:0,교통비:0,숙박비:0,기타비:0}}
