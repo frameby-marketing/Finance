@@ -11196,7 +11196,7 @@ function cfProjectedIncomeForDay(liveDay){
 
 function cfProjectedOpeningBalance(year,month){
   const live=window.__CF_LIVE__;
-  if(!live || !live.daily) return 31400000;
+  if(!live || !live.daily) return 0;
 
   const daily=live.daily;
   const todayKey=String(live.today||'');
@@ -11220,8 +11220,23 @@ function cfProjectedOpeningBalance(year,month){
     }
   });
 
-  // 실제 기준점이 없을 때만 기존 fallback 사용.
-  if(anchorBalance===null) return 31400000;
+  // 실제 기말잔액이 없으면 해당 연도의 기초잔액 사용
+if(anchorBalance===null){
+  const yearStartKey=cfDateKeyFromDate(new Date(year,0,1));
+
+  const openingRow=(live.rows||[]).find(r=>
+    String(r.item||r.group||r.section||'').trim()==='기초잔액'
+  );
+
+  const opening=openingRow?.values?.[yearStartKey];
+
+  if(opening===undefined || opening===null ||
+     opening==='' || !Number.isFinite(Number(opening))) return 0;
+
+  anchorBalance=Number(opening);
+  anchorDate=cfDateKeyFromDate(new Date(year-1,11,31));
+}
+  
 
   let running=anchorBalance;
   let cursor=new Date(anchorDate+'T00:00:00');
